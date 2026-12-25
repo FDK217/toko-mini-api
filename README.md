@@ -192,7 +192,7 @@ Field tak dikenal ditolak (`400 INVALID_REQUEST`).
 ```powershell
 curl.exe -i -X POST http://localhost:8080/orders `
   -H "Content-Type: application/json" `
-  -d '{"product_id":1,"quantity":2}'
+  --data-binary '{\"product_id\":1,\"quantity\":2}'
 ```
 
 Respons `201 Created`:
@@ -236,6 +236,8 @@ curl.exe -i http://localhost:8080/orders/1
 
 ---
 
+> **Catatan kutip untuk PowerShell 5.1 (Windows PowerShell):** tanda kutip di dalam JSON perlu di-escape dengan backslash seperti contoh `--data-binary '{\"product_id\":1,\"quantity\":2}'` (sudah diuji). Jika memakai PowerShell 7, Git Bash, macOS, atau Linux, hilangkan backslash-nya: `--data-binary '{"product_id":1,"quantity":2}'`.
+
 ## Contoh Pengujian Lengkap (201, 404, 409)
 
 Jalankan setelah database & API berjalan:
@@ -247,7 +249,7 @@ curl.exe -i http://localhost:8080/products
 # 2. Buat pesanan sukses -> 201, stok 10 menjadi 8
 curl.exe -i -X POST http://localhost:8080/orders `
   -H "Content-Type: application/json" `
-  -d '{"product_id":1,"quantity":2}'
+  --data-binary '{\"product_id\":1,\"quantity\":2}'
 
 # 3. Lihat pesanan -> 200
 curl.exe -i http://localhost:8080/orders/1
@@ -255,12 +257,12 @@ curl.exe -i http://localhost:8080/orders/1
 # 4. Produk tidak ditemukan -> 404
 curl.exe -i -X POST http://localhost:8080/orders `
   -H "Content-Type: application/json" `
-  -d '{"product_id":999,"quantity":1}'
+  --data-binary '{\"product_id\":999,\"quantity\":1}'
 
 # 5. Stok tidak cukup -> 409
 curl.exe -i -X POST http://localhost:8080/orders `
   -H "Content-Type: application/json" `
-  -d '{"product_id":1,"quantity":999}'
+  --data-binary '{\"product_id\":1,\"quantity\":999}'
 
 # 6. Pesanan tidak ditemukan -> 404
 curl.exe -i http://localhost:8080/orders/999
@@ -268,7 +270,7 @@ curl.exe -i http://localhost:8080/orders/999
 # 7. Validasi input -> 400
 curl.exe -i -X POST http://localhost:8080/orders `
   -H "Content-Type: application/json" `
-  -d '{"product_id":1,"quantity":0}'
+  --data-binary '{\"product_id\":1,\"quantity\":0}'
 
 # 8. Lihat isi database
 docker compose exec db psql -U toko -d toko_mini -c "SELECT id, name, price, stock FROM products ORDER BY id;"
