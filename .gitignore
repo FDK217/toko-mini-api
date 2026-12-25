@@ -1,0 +1,16 @@
+# Environment & rahasia lokal
+.env
+
+# Build & binary
+toko-mini.exe
+*.exe
+*.test
+*.out
+/bin/
+/dist/
+
+# Editor / OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
