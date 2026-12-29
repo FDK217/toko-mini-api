@@ -187,7 +187,7 @@ Body JSON:
 | `product_id` | integer | Ya | ≥ 1 |
 | `quantity` | integer | Ya | 1 s.d. 1.000.000 |
 
-Field tak dikenal ditolak (`400 INVALID_REQUEST`).
+Field tak dikenal ditolak (`400 INVALID_REQUEST`). Nama field dicocokkan persis/peka huruf besar-kecil (`product_id`, `quantity`), field duplikat ditolak, dan body hanya boleh berisi satu objek JSON.
 
 ```powershell
 curl.exe -i -X POST http://localhost:8080/orders `

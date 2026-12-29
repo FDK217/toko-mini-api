@@ -76,15 +76,50 @@ func (h *OrderHandler) GetByID(w http.ResponseWriter, r *http.Request) {
 }
 
 // decodeCreateOrder membaca body JSON secara ketat lalu memvalidasi nilainya.
+// Nama field dicocokkan persis (peka huruf besar/kecil), field tak dikenal
+// ditolak, field ganda ditolak, dan hanya satu objek JSON yang diperbolehkan.
 // Jika valid, string message yang dikembalikan kosong.
 func decodeCreateOrder(w http.ResponseWriter, r *http.Request) (model.CreateOrderRequest, string) {
 	r.Body = http.MaxBytesReader(w, r.Body, maxBodyBytes)
 
 	dec := json.NewDecoder(r.Body)
-	dec.DisallowUnknownFields() // field tak dikenal ditolak
 
-	var req model.CreateOrderRequest
-	if err := dec.Decode(&req); err != nil {
+	// Body wajib berupa objek JSON.
+	tok, err := dec.Token()
+	if err != nil {
+		return model.CreateOrderRequest{}, "Body permintaan harus berupa JSON yang valid"
+	}
+	if delim, ok := tok.(json.Delim); !ok || delim != '{' {
+		return model.CreateOrderRequest{}, "Body permintaan harus berupa objek JSON"
+	}
+
+	// Kumpulkan field dengan nama persis; field tak dikenal atau ganda ditolak.
+	fields := make(map[string]json.RawMessage, 2)
+	for dec.More() {
+		keyToken, err := dec.Token()
+		if err != nil {
+			return model.CreateOrderRequest{}, "Body permintaan harus berupa JSON yang valid"
+		}
+		key, ok := keyToken.(string)
+		if !ok {
+			return model.CreateOrderRequest{}, "Body permintaan harus berupa JSON yang valid"
+		}
+		if key != "product_id" && key != "quantity" {
+			return model.CreateOrderRequest{}, "Field tidak dikenal: " + key
+		}
+		if _, exists := fields[key]; exists {
+			return model.CreateOrderRequest{}, "Field duplikat: " + key
+		}
+
+		var raw json.RawMessage
+		if err := dec.Decode(&raw); err != nil {
+			return model.CreateOrderRequest{}, "Body permintaan harus berupa JSON yang valid"
+		}
+		fields[key] = raw
+	}
+
+	// Tutup objek JSON.
+	if _, err := dec.Token(); err != nil {
 		return model.CreateOrderRequest{}, "Body permintaan harus berupa JSON yang valid"
 	}
 
@@ -92,6 +127,18 @@ func decodeCreateOrder(w http.ResponseWriter, r *http.Request) (model.CreateOrde
 	var extra any
 	if err := dec.Decode(&extra); err != io.EOF {
 		return model.CreateOrderRequest{}, "Body hanya boleh berisi satu objek JSON"
+	}
+
+	var req model.CreateOrderRequest
+	if raw, ok := fields["product_id"]; ok {
+		if err := json.Unmarshal(raw, &req.ProductID); err != nil {
+			return model.CreateOrderRequest{}, "product_id harus bilangan bulat minimal 1"
+		}
+	}
+	if raw, ok := fields["quantity"]; ok {
+		if err := json.Unmarshal(raw, &req.Quantity); err != nil {
+			return model.CreateOrderRequest{}, "quantity harus bilangan bulat antara 1 dan 1000000"
+		}
 	}
 
 	if req.ProductID < 1 {
